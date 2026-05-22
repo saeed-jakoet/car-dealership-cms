@@ -7,6 +7,7 @@ import {
   FiZap,
   FiEye,
   FiEyeOff,
+  FiTag,
 } from "react-icons/fi";
 import Link from "next/link";
 import { toast } from "react-hot-toast";
@@ -39,6 +40,19 @@ export default function CarsTable() {
     }
   };
 
+  const handleToggleSold = async (id) => {
+    const car = cars.find((c) => c._id === id);
+    if (!car) return;
+    const newSold = !car.sold;
+    try {
+      await authPut(`/vehicles/sold/${id}`, { sold: newSold });
+      toast.success(newSold ? "Car marked as sold ✅" : "Car unmarked as sold ↩️", { id: TOAST_ID });
+      mutate("/vehicles/all");
+    } catch (err) {
+      toast.error("Failed to update sold status ❌", { id: TOAST_ID });
+    }
+  };
+
   if (isLoading)
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -68,6 +82,13 @@ export default function CarsTable() {
                           alt={car.name}
                           className="w-full h-48 object-cover"
                       />
+                      {car.sold && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/60">
+                          <span className="text-white font-black text-2xl border-4 border-white px-4 py-1 rotate-[-15deg] tracking-widest opacity-95">
+                            SOLD
+                          </span>
+                        </div>
+                      )}
                       <div
                           className={`absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold shadow-sm ${
                               car.used
@@ -118,6 +139,18 @@ export default function CarsTable() {
                           onClick={() => handleToggleVisible(car._id)}
                       >
                         {car.visible ? <FiEye /> : <FiEyeOff />}
+                      </button>
+                      <button
+                          className={`pointer-events-auto flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded transition-colors cursor-pointer ${
+                              car.sold
+                                ? "bg-red-100 text-red-700 hover:bg-red-200"
+                                : "bg-green-100 text-green-700 hover:bg-green-200"
+                          }`}
+                          title={car.sold ? "Unmark as Sold" : "Mark as Sold"}
+                          onClick={() => handleToggleSold(car._id)}
+                      >
+                        <FiTag className="text-sm" />
+                        {car.sold ? "Unmark Sold" : "Mark as Sold"}
                       </button>
                     </div>
                   </div>
