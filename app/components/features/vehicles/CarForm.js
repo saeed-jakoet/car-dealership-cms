@@ -21,6 +21,34 @@ export const carBodyTypes = [
   "Crossover", "Roadster", "Sports Car", "Luxury Car", "Off-Road", "Microcar",
 ];
 
+const mapServiceHistoryToFormValue = (serviceHistory = "") => {
+  const normalized = serviceHistory.trim().toLowerCase();
+
+  if (normalized === "no" || normalized === "no service history") {
+    return "No Service History";
+  }
+
+  if (normalized === "yes" || normalized === "full service history" || normalized === "partial service history") {
+    return "Full Service History";
+  }
+
+  return serviceHistory;
+};
+
+const mapServiceHistoryToApiValue = (serviceHistory = "") => {
+  const normalized = serviceHistory.trim().toLowerCase();
+
+  if (normalized === "no" || normalized === "no service history") {
+    return "No";
+  }
+
+  if (normalized === "yes" || normalized === "full service history" || normalized === "partial service history") {
+    return "Yes";
+  }
+
+  return serviceHistory;
+};
+
 export default function CarForm({
   initialData = null,
   onSubmit,
@@ -71,7 +99,7 @@ export default function CarForm({
         colour: initialData.vehicleDetails?.colour || "",
         bodyType: initialData.vehicleDetails?.bodyType || "",
         previousOwners: initialData.vehicleDetails?.previousOwners || "",
-        serviceHistory: initialData.vehicleDetails?.serviceHistory || "",
+        serviceHistory: mapServiceHistoryToFormValue(initialData.vehicleDetails?.serviceHistory || ""),
         warranty: initialData.vehicleDetails?.warranty || "",
         extras: initialData.extras?.join(", ") || "",
         sellerComments: initialData.sellerComments || "",
@@ -92,7 +120,7 @@ export default function CarForm({
     try {
       // Create FormData for multipart form submission
       const formData = new FormData();
-      
+
       // Add basic fields that match API exactly
       formData.append("name", data.name);
       formData.append("used", data.used);
@@ -104,28 +132,28 @@ export default function CarForm({
       formData.append("brand", data.brand);
       formData.append("sellerComments", data.sellerComments || "");
       formData.append("visible", "true"); // Default to visible
-      
+
       // Handle extras as JSON string (backend expects this format)
       const extrasArray = data.extras ? data.extras.split(',').map(s => s.trim()).filter(s => s) : [];
       formData.append("extras", JSON.stringify(extrasArray));
-      
+
       // Handle vehicleDetails object as JSON string (backend expects this format)
       const vehicleDetails = {
         previousOwners: parseInt(data.previousOwners) || 0,
-        serviceHistory: data.serviceHistory || "",
+        serviceHistory: mapServiceHistoryToApiValue(data.serviceHistory),
         colour: data.colour || "",
         bodyType: data.bodyType || "",
         warranty: data.warranty || ""
       };
       formData.append("vehicleDetails", JSON.stringify(vehicleDetails));
-      
+
       // Add images if any (these will be processed to create imagePublicIds)
       if (showImageUpload && selectedImages.length > 0) {
         selectedImages.forEach(image => {
           formData.append('file', image);
         });
       }
-      
+
       await onSubmit(formData);
       if (!isEditMode) {
         toast.success("Vehicle saved successfully!");
@@ -154,7 +182,7 @@ export default function CarForm({
           <h3 className="text-lg font-medium text-gray-900 mb-6 pb-3 border-b border-gray-100">
             Basic Information
           </h3>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Input
               label="Vehicle Name"
@@ -195,7 +223,7 @@ export default function CarForm({
           <h3 className="text-lg font-medium text-gray-900 mb-6 pb-3 border-b border-gray-100">
             Technical Details
           </h3>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Input
               label="Mileage (km)"
@@ -222,24 +250,24 @@ export default function CarForm({
               error={errors.transmissionType}
             />
 
-            <Input 
-              label="Color" 
-              {...register("colour", { required: "Color is required" })} 
+            <Input
+              label="Color"
+              {...register("colour", { required: "Color is required" })}
               error={errors.colour}
               placeholder="Metallic Blue"
             />
 
-            <Select 
-              label="Body Type" 
-              {...register("bodyType", { required: "Body type is required" })} 
-              options={carBodyTypes} 
+            <Select
+              label="Body Type"
+              {...register("bodyType", { required: "Body type is required" })}
+              options={carBodyTypes}
               error={errors.bodyType}
             />
 
-            <Input 
-              label="Previous Owners" 
-              type="number" 
-              {...register("previousOwners", { required: "Number of previous owners is required" })} 
+            <Input
+              label="Previous Owners"
+              type="number"
+              {...register("previousOwners", { required: "Number of previous owners is required" })}
               error={errors.previousOwners}
               placeholder="1"
             />
@@ -249,6 +277,13 @@ export default function CarForm({
               {...register("warranty", { required: "Warranty information is required" })}
               options={["Yes", "No"]}
               error={errors.warranty}
+            />
+
+            <Select
+              label="Service History"
+              {...register("serviceHistory", { required: "Service history information is required" })}
+              options={["Full Service History", "Partial Service History", "No Service History"]}
+              error={errors.serviceHistory}
             />
 
             <div className="flex items-center space-x-3">
@@ -269,7 +304,7 @@ export default function CarForm({
           <h3 className="text-lg font-medium text-gray-900 mb-6 pb-3 border-b border-gray-100">
             Additional Information
           </h3>
-          
+
           <div className="space-y-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -303,7 +338,7 @@ export default function CarForm({
             <h3 className="text-lg font-medium text-gray-900 mb-6 pb-3 border-b border-gray-100">
               Vehicle Images
             </h3>
-            
+
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -320,7 +355,7 @@ export default function CarForm({
                   Select multiple images for the vehicle
                 </p>
               </div>
-              
+
               {/* Image Previews */}
               {selectedImages.length > 0 && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -360,11 +395,10 @@ export default function CarForm({
           <button
             type="submit"
             disabled={isSubmitting}
-            className={`px-8 py-3 rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2 ${
-              isSubmitting 
-                ? "bg-gray-400 text-white cursor-not-allowed" 
+            className={`px-8 py-3 rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2 ${isSubmitting
+                ? "bg-gray-400 text-white cursor-not-allowed"
                 : "bg-gray-900 text-white hover:bg-gray-800"
-            }`}
+              }`}
           >
             {isSubmitting ? (
               <span className="flex items-center">
@@ -408,11 +442,10 @@ const Input = ({ label, error, ...props }) => (
     </label>
     <input
       {...props}
-      className={`w-full px-4 py-3 border rounded-lg transition-all duration-200 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent ${
-        error
+      className={`w-full px-4 py-3 border rounded-lg transition-all duration-200 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent ${error
           ? "border-red-300 bg-red-50"
           : "border-gray-200 hover:border-gray-300"
-      }`}
+        }`}
     />
     {error && (
       <p className="text-red-600 text-xs mt-1 font-medium">
@@ -429,11 +462,10 @@ const Select = ({ label, options, error, ...props }) => (
     </label>
     <select
       {...props}
-      className={`w-full px-4 py-3 border rounded-lg transition-all duration-200 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent bg-white ${
-        error
+      className={`w-full px-4 py-3 border rounded-lg transition-all duration-200 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent bg-white ${error
           ? "border-red-300 bg-red-50"
           : "border-gray-200 hover:border-gray-300"
-      }`}
+        }`}
     >
       <option value="">Select {label.toLowerCase()}...</option>
       {options.map((option) => (
