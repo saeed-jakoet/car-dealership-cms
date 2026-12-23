@@ -15,6 +15,7 @@ export default function EditCarPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImages, setIsUploadingImages] = useState(false);
   const [error, setError] = useState("");
+  const [uploadError, setUploadError] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(null);
   const [pendingImages, setPendingImages] = useState([]);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -233,7 +234,7 @@ export default function EditCarPage() {
 
     setIsUploadingImages(true);
     setUploadProgress(0);
-    setError("");
+    setUploadError("");
     setHasUploadedImages(false);
 
     let progressInterval = null;
@@ -297,7 +298,7 @@ export default function EditCarPage() {
       const errorMessage = err.message.includes("timeout")
         ? "Upload is taking too long. Please check your connection and try again."
         : "Failed to add images. Please try again.";
-      setError(errorMessage);
+      setUploadError(errorMessage);
       toast.error(errorMessage);
       setUploadProgress(0);
       setIsUploadingImages(false);
@@ -623,6 +624,9 @@ export default function EditCarPage() {
                   ? "Uploading..."
                   : `Upload ${pendingImages.length} Image(s)`}
               </button>
+              {uploadError && (
+                <p className="mt-2 text-sm text-red-600">{uploadError}</p>
+              )}
             </div>
           )}
 
